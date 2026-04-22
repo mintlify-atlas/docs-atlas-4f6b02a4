@@ -1,80 +1,67 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quickstart: Convert your first webpage to Markdown"
+description: "Convert a live webpage to clean Markdown in under two minutes using .MD This Page's right-click context menu or the Alt+M keyboard shortcut."
 ---
 
-## Get started in three steps
+This guide walks you through converting a webpage to Markdown for the first time. The only prerequisites are a supported browser (Chrome or Firefox) and the .MD This Page extension already installed. If you haven't installed it yet, see the [installation guide](/installation).
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Open any webpage">
+    Navigate to any standard web page — a news article, a documentation page, or a blog post are ideal candidates. Avoid browser internal pages (`chrome://`, `about:`), local files, or PDF viewers, as the extension cannot inject into those environments.
+  </Step>
+  <Step title="Trigger the conversion">
+    Use either method to start the conversion:
 
-### Step 1: Set up your local environment
+    - **Right-click menu:** Right-click anywhere on the page body and select **.MD this page** from the context menu.
+    - **Keyboard shortcut:** Press **Alt+M** on your keyboard.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    Both methods send a `convert-to-markdown` message from the background service worker to the content script running in the active tab.
+  </Step>
+  <Step title="Wait for the preview tab to open">
+    The content script clones the page DOM, runs it through Mozilla's Readability library to extract the main article content, then passes the result through Turndown to produce Markdown. The output — along with the page title, author, publication date, and source URL — is saved to extension local storage. The background script then opens a new tab pointing to the extension's built-in preview page (`tabs/markdown.html`).
 
-### Step 2: Deploy your changes
+    This all happens in under a second for most pages.
+  </Step>
+  <Step title="Adjust the output toggles">
+    The preview tab gives you several toggles to refine the Markdown before you export it:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    | Toggle | What it controls |
+    |---|---|
+    | **Images** | Include or remove image references in the output. |
+    | **Links** | Keep hyperlinks as Markdown links or strip them to plain text. |
+    | **Metadata** | Prepend a block with the page title, author, and publication date. |
+    | **Source URL** | Include the original page URL at the top of the document. |
+    | **Page map** | Append a generated outline of the document's heading structure. |
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    Changes apply immediately without re-fetching the page.
+  </Step>
+  <Step title="Copy or download the Markdown">
+    Once you're happy with the output, use one of the export actions:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    - **Copy to clipboard** — Copies the raw Markdown text.
+    - **Copy as prompt** — Wraps the Markdown in a ready-to-paste LLM prompt format.
+    - **Download as .md** — Saves the file to your downloads folder.
+  </Step>
+</Steps>
 
-### Step 3: Go live
+<Tip>
+  The preview tab automatically copies the Markdown to your clipboard the instant it loads. You can switch straight to your LLM and paste without any extra clicks — no button required.
+</Tip>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## What you'll see in the preview tab
+
+The preview tab shows two panels side by side:
+
+- **Raw Markdown** — The full plain-text Markdown source you can scroll through and copy from directly.
+- **Rendered preview** — A formatted HTML rendering of the same Markdown so you can verify headings, lists, and code blocks look correct.
+
+A token count estimate is displayed at the top of the panel, giving you a rough sense of how much context window space the output will consume.
+
+<Note>
+  Some pages are not good candidates for extraction. Browser extension pages, new-tab pages, PDF viewers, and pages that block content script injection will not produce a result. If nothing happens after triggering the conversion, the page is likely unsupported.
+</Note>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+- [Output options](/usage/output-options) — Learn more about each toggle and how to save your preferences.
+- [Export](/usage/export) — Explore all export formats, including the LLM prompt option.

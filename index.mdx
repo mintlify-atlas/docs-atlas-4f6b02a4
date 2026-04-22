@@ -1,97 +1,63 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: ".MD This Page: Convert Any Webpage to Markdown"
+description: "Turn any webpage into clean, LLM-ready Markdown in one click. Strip the clutter, keep the structure, then copy or download instantly."
 ---
 
-## Setting up
+.MD This Page is a browser extension for Chrome and Firefox that converts any webpage into clean, structured Markdown with a single click. Whether you're feeding content to an LLM, archiving articles, or simply prefer Markdown — this extension strips ads, navbars, and noise so you keep only the content that matters.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install from the Chrome Web Store or Firefox Add-ons in seconds — no account required.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Convert your first webpage to Markdown in under a minute.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Output Options" icon="sliders" href="/usage/output-options">
+    Toggle images, links, metadata, and page maps to tailor output to your workflow.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Export" icon="file-export" href="/usage/export">
+    Copy to clipboard, copy as an LLM prompt, or download as a `.md` file.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+.MD This Page uses Mozilla's Readability library to extract the main content from a webpage, then converts it to clean Markdown via Turndown. The result opens in a dedicated preview tab where you can refine toggles and export.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Steps>
+  <Step title="Install the extension">
+    Add .MD This Page to Chrome or Firefox from the respective extension store.
+  </Step>
+  <Step title="Open any webpage">
+    Navigate to the article, documentation page, or any content you want to convert.
+  </Step>
+  <Step title="Trigger the conversion">
+    Right-click and choose **.MD this page**, or press **Alt+M** on your keyboard.
+  </Step>
+  <Step title="Copy or download">
+    The Markdown opens in a preview tab. Adjust toggles, then copy or download your clean Markdown.
+  </Step>
+</Steps>
 
-## Need inspiration?
+## Why Markdown for LLMs?
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+Modern LLMs perform significantly better with clean, structured Markdown compared to raw HTML or cluttered webpage data. HTML pages contain navigation bars, scripts, ads, and deeply nested DOM structures that consume context window space without adding meaning.
+
+<CardGroup cols={2}>
+  <Card title="Less noise, more signal" icon="filter">
+    Removes ads, UI chrome, and boilerplate so your LLM sees only the content.
+  </Card>
+  <Card title="Token efficiency" icon="bolt">
+    Markdown is far more compact than HTML, fitting more useful content into limited context windows.
+  </Card>
+  <Card title="Better structure" icon="list-tree">
+    Headings, lists, and code blocks are preserved in a format LLMs naturally interpret well.
+  </Card>
+  <Card title="Reliable parsing" icon="check">
+    Clean hierarchical Markdown avoids the inconsistent DOM structures that confuse extraction pipelines.
+  </Card>
+</CardGroup>
+
+<Note>
+  .MD This Page is open source under the MIT License. Contributions and feedback are welcome on [GitHub](https://github.com/Ademking/MD-This-Page).
+</Note>

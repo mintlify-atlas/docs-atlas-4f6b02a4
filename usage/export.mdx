@@ -1,0 +1,87 @@
+---
+title: "Export Markdown: copy, copy as prompt, or download"
+description: "Copy raw Markdown, wrap it as a fenced code prompt for LLMs, or download a named .md file — all from the .MD This Page preview tab toolbar."
+---
+
+The preview tab toolbar exposes three export actions alongside two editing utilities. Each action operates on the current state of the Markdown editor, meaning any manual edits or toggle changes you have made are reflected in the export. You do not need to re-run conversion after adjusting toggles.
+
+## Export methods
+
+<CardGroup cols={3}>
+  <Card title="Copy Markdown" icon="copy">
+    Copies the current Markdown string to the clipboard as plain text. Use this when you want to paste the content into a notes app, editor, or any tool that renders Markdown natively.
+  </Card>
+  <Card title="Copy as Prompt" icon="robot">
+    Wraps the Markdown in a fenced code block and copies it to the clipboard. Use this when pasting directly into a chat interface like ChatGPT or Claude, so the model receives the content as a clearly delimited document.
+  </Card>
+  <Card title="Download .MD" icon="download">
+    Creates a `.md` file and triggers a browser download. The filename is derived from the page title with spaces replaced by underscores. Use this to save an offline copy or add the file to a knowledge base or repository.
+  </Card>
+</CardGroup>
+
+<Steps>
+  <Step title="Copy Markdown">
+    Click **Copy Markdown** in the toolbar. The `handleCopy` function calls `navigator.clipboard.writeText(markdown)`. The button icon switches to a checkmark and the header shows **Copied!** for 1.5 seconds.
+
+    ```text
+    Output format: raw Markdown string
+    ```
+  </Step>
+
+  <Step title="Copy as Prompt">
+    Click **Copy as Prompt** in the toolbar. The `handleCopyPrompt` function wraps the current Markdown in a fenced code block before writing to the clipboard:
+
+    ````text
+    ```markdown
+    # Page title
+
+    Your converted Markdown content here...
+    ```
+    ````
+
+    The header shows **Copied as Prompt!** for 1.5 seconds. Paste this directly into any LLM chat input — the model will interpret the content as a delimited Markdown document.
+  </Step>
+
+  <Step title="Download .MD">
+    Click **Download .MD** in the toolbar. The `handleDownload` function creates a `Blob` of type `text/markdown`, generates an object URL, and programmatically clicks a temporary `<a>` element to trigger the browser's file download dialog.
+
+    The filename is constructed as:
+
+    ```javascript
+    `${pageData.title.replace(/\s+/g, "_")}.md`
+    // e.g. "How_Browsers_Work.md"
+    ```
+
+    If no title is available, the file is saved as `page.md`. The header shows **Downloaded!** for 1.5 seconds.
+  </Step>
+</Steps>
+
+## Auto-copy on first load
+
+When the preview tab finishes loading, the Markdown is automatically written to the clipboard before you interact with anything. The header briefly displays **Auto-copied!** for two seconds.
+
+This is controlled by a `hasAutoCopied` state variable in `tabs/markdown.tsx` that ensures the auto-copy fires exactly once per page load. If the clipboard write fails (for example, due to a browser permission error), the failure is logged to the console and the UI proceeds normally.
+
+## Editing utilities
+
+Two additional buttons appear in the Markdown panel header:
+
+- **Paste** — reads the current clipboard content and prepends it to the Markdown textarea. Useful for combining multiple converted pages into a single document before exporting.
+- **Clear** — sets the Markdown textarea to an empty string. The live preview clears immediately.
+
+## Status messages and feedback
+
+Each action produces a temporary status indicator in the toolbar header:
+
+| Action | Status message | Duration |
+|--------|---------------|----------|
+| Auto-copy on load | Auto-copied! | 2 seconds |
+| Copy Markdown | Copied! | 1.5 seconds |
+| Copy as Prompt | Copied as Prompt! | 1.5 seconds |
+| Download .MD | Downloaded! | 1.5 seconds |
+
+While a status message is visible, the token estimate display is replaced by the status text. After the timeout, the token count returns.
+
+<Tip>
+  Use **Copy as Prompt** when pasting into ChatGPT, Claude, Gemini, or any other chat-based LLM. The fenced code block tells the model that the content is a structured document rather than a user message, which produces more accurate summaries, extractions, and question-answering responses. Use **Copy Markdown** when pasting into an editor like Obsidian, Notion, or VS Code that renders Markdown directly.
+</Tip>

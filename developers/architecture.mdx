@@ -1,0 +1,325 @@
+---
+title: "Extension architecture: background, content, and tab page"
+description: "How background.ts, content.ts, and tabs/markdown.tsx communicate through Chrome's messaging APIs to convert a webpage into editable, exportable Markdown."
+---
+
+.MD This Page is built around three source files that map directly to the three execution contexts a browser extension can use: a service worker (`background.ts`), a content script (`content.ts`), and a full-page React tab (`tabs/markdown.tsx`). Each file runs in its own isolated environment and communicates with the others through Chrome's message-passing APIs and `chrome.storage.local`.
+
+## Message flow
+
+```text
+User action (right-click menu or Alt+M)
+        │
+        ▼
+background.ts  ──── chrome.tabs.sendMessage ────▶  content.ts
+(service worker)      { action: "convert-to-markdown" }   │
+        ▲                                                   │
+        │                                        convertPageToMarkdown()
+        │                                                   │
+        │                                      chrome.storage.local.set({ pageData })
+        │                                                   │
+        └──── chrome.runtime.sendMessage ◀─────────────────┘
+               { action: "open-markdown-tab" }
+                        │
+                        ▼
+              chrome.tabs.create → tabs/markdown.html
+                        │
+                        ▼
+              tabs/markdown.tsx reads chrome.storage.local
+```
+
+## background.ts — service worker
+
+`background.ts` is the extension's service worker. It has no access to page content, but it can create tabs, manage context menus, and relay messages between the content script and the tab page.
+
+**On install** — registers the context menu item:
+
+```typescript background.ts
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id: "convert-to-markdown",
+    title: ".MD this page",
+    contexts: ["page"]
+  })
+})
+```
+
+**On context menu click** — forwards the action to the content script:
+
+```typescript background.ts
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === "convert-to-markdown" && tab?.id) {
+    chrome.tabs
+      .sendMessage(tab.id, { action: "convert-to-markdown" })
+      .catch((err) =>
+        console.log("Content script not ready or an extension page.", err)
+      )
+  }
+})
+```
+
+**On keyboard command** — same action, triggered by `Alt+M`:
+
+```typescript background.ts
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === "convert-to-markdown") {
+    if (tab?.id) {
+      chrome.tabs
+        .sendMessage(tab.id, { action: "convert-to-markdown" })
+        .catch((err) => console.log("Content script not ready.", err))
+    } else {
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (tabs[0]?.id) {
+          chrome.tabs
+            .sendMessage(tabs[0].id, { action: "convert-to-markdown" })
+            .catch((err) => console.log("Content script not ready.", err))
+        }
+      })
+    }
+  }
+})
+```
+
+**On `open-markdown-tab` message** — opens the tab page after conversion:
+
+```typescript background.ts
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "open-markdown-tab") {
+    chrome.tabs.create({ url: chrome.runtime.getURL("tabs/markdown.html") })
+  }
+})
+```
+
+## content.ts — content script
+
+`content.ts` is injected into every HTTPS page. It listens for the `convert-to-markdown` action and runs the full extraction and conversion pipeline.
+
+**Trigger:**
+
+```typescript content.ts
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "convert-to-markdown") {
+    convertPageToMarkdown()
+  }
+})
+```
+
+### Conversion pipeline
+
+<Steps>
+  <Step title="Clone the document">
+    ```typescript content.ts
+    const documentClone = document.cloneNode(true) as Document
+    ```
+
+    The document is cloned before any processing so Readability cannot mutate the live DOM.
+  </Step>
+
+  <Step title="Remove known noisy elements">
+    ```typescript content.ts
+    const badSelectors = [
+      ".infobox",
+      ".mw-editsection",
+      ".navbox",
+      ".metadata",
+      ".reflist",
+      ".reference",
+      ".mw-empty-elt"
+    ]
+    badSelectors.forEach((selector) => {
+      documentClone.querySelectorAll(selector).forEach((el) => el.remove())
+    })
+    ```
+
+    These selectors target Wikipedia and MediaWiki UI chrome that Readability would otherwise include in the extracted body.
+  </Step>
+
+  <Step title="Try Mozilla Readability">
+    ```typescript content.ts
+    if (isProbablyReaderable(documentClone)) {
+      const reader = new Readability(documentClone)
+      article = reader.parse()
+    }
+    ```
+
+    `isProbablyReaderable` checks heuristics (text length, link density) before committing to a full parse, avoiding false positives on sparse pages.
+  </Step>
+
+  <Step title="Fall back to querySelector chain">
+    If Readability returns nothing, the script searches for a content container in priority order:
+
+    ```typescript content.ts
+    const mainEl =
+      document.querySelector("main") ||
+      document.querySelector('[role="main"]') ||
+      document.querySelector("#main-content") ||
+      document.querySelector("#main") ||
+      document.querySelector("#content") ||
+      document.querySelector(".content") ||
+      document.body
+    htmlToConvert = mainEl.innerHTML
+    ```
+  </Step>
+
+  <Step title="Configure Turndown and remove layout elements">
+    ```typescript content.ts
+    const turndownService = new TurndownService({
+      headingStyle: "atx",
+      hr: "---",
+      bulletListMarker: "-",
+      codeBlockStyle: "fenced"
+    })
+    turndownService.use(gfm)
+
+    turndownService.remove([
+      "script", "style", "noscript", "header", "footer",
+      "nav", "aside", "svg", "iframe", "canvas",
+      "form", "button", "dialog"
+    ])
+    ```
+
+    ATX headings (`##`) and fenced code blocks (` ``` `) are used throughout. The GFM plugin adds support for tables and strikethrough.
+  </Step>
+
+  <Step title="Add custom rule to skip base64 images">
+    ```typescript content.ts
+    turndownService.addRule("ignoreBase64Images", {
+      filter: function (node, options) {
+        if (node.nodeName === "IMG") {
+          const src = node.getAttribute("src") || ""
+          if (src.startsWith("data:image")) {
+            return true
+          }
+        }
+        return false
+      },
+      replacement: function () {
+        return ""
+      }
+    })
+    ```
+
+    Base64-encoded images bloat the Markdown output significantly without adding usable content for LLM workflows.
+  </Step>
+
+  <Step title="Post-process and store">
+    ```typescript content.ts
+    // Remove lines that are only a dash or middle dot
+    baseMd = baseMd.replace(/^[ \t]*[-·][ \t]*$/gm, "")
+
+    // Collapse 3+ consecutive newlines to 2
+    baseMd = baseMd.replace(/^[ \t]+$/gm, "")
+    baseMd = baseMd.replace(/\n{3,}/g, "\n\n").trim()
+
+    const pageData = {
+      markdown: baseMd,
+      title: article?.title || document.title || "",
+      author: article?.byline || "",
+      date: article?.publishedTime || "",
+      url: window.location.href || ""
+    }
+
+    chrome.storage.local.set({ pageData }, () => {
+      chrome.runtime.sendMessage({ action: "open-markdown-tab" })
+    })
+    ```
+
+    `pageData` is written to `chrome.storage.local` and then a message is sent to `background.ts` to open the tab page.
+  </Step>
+</Steps>
+
+<AccordionGroup>
+  <Accordion title="Why clone the document?">
+    `Readability.parse()` mutates the DOM it receives — it removes elements, re-arranges nodes, and strips attributes during extraction. Cloning the document with `document.cloneNode(true)` before passing it to Readability ensures the user's current page is never visibly altered by the extension.
+  </Accordion>
+  <Accordion title="Why use Readability?">
+    Mozilla's Readability library is the same engine that powers Firefox Reader View. It uses a scoring algorithm based on tag names, class names, and content density to identify the main article body, outperforming simple `querySelector` strategies on editorial and news sites. The `isProbablyReaderable` pre-check avoids running the expensive parse on pages (dashboards, search results, homepages) where Readability's output would be poor.
+  </Accordion>
+</AccordionGroup>
+
+## tabs/markdown.tsx — tab page
+
+`tabs/markdown.tsx` is a full React application that Plasmo builds into `tabs/markdown.html`. It loads the `pageData` object from `chrome.storage.local` and renders a split-pane editor.
+
+**Loading page data:**
+
+```typescript tabs/markdown.tsx
+useEffect(() => {
+  chrome.storage.local.get(["pageData"], (result) => {
+    if (result.pageData) {
+      setPageData(result.pageData)
+    }
+  })
+}, [])
+```
+
+**Five output toggles** (managed in a single state object):
+
+```typescript tabs/markdown.tsx
+const [toggles, setToggles] = useState({
+  removeImages: true,
+  removeLinks: true,
+  showMetadata: true,
+  showSourceUrl: true,
+  showPageMap: true
+})
+```
+
+| Toggle | Default | Effect |
+|---|---|---|
+| `removeImages` | on | Strips `![alt](url)` and `<img>` tags |
+| `removeLinks` | on | Converts `[text](url)` to plain text |
+| `showMetadata` | on | Prepends title, author, and date |
+| `showSourceUrl` | on | Prepends the source URL |
+| `showPageMap` | on | Prepends an ASCII heading tree |
+
+**Auto-copy on first load:**
+
+```typescript tabs/markdown.tsx
+useEffect(() => {
+  if (markdown && !hasAutoCopied) {
+    setHasAutoCopied(true)
+    navigator.clipboard.writeText(markdown)
+  }
+}, [markdown, hasAutoCopied])
+```
+
+The processed Markdown is copied to the clipboard automatically the first time it is ready, without requiring any user action.
+
+**Token estimate:**
+
+```typescript tabs/markdown.tsx
+const tokenEstimate = Math.ceil(markdown.length / 4)
+```
+
+A rough GPT-style token count is displayed in the toolbar (`~N tokens`), calculated as one token per four characters.
+
+**`generatePageMap()`** builds an ASCII tree from the heading hierarchy in the Markdown:
+
+```typescript tabs/markdown.tsx
+function generatePageMap(markdown: string, title: string = "Document Structure"): string {
+  // Extracts headings, builds a tree, renders with ├── / └── connectors
+  return "# Page Structure Map\n```text\n" + mapStr + "\n```\n"
+}
+```
+
+**Three export actions:**
+
+| Action | What it does |
+|---|---|
+| Copy Markdown | Copies the current textarea contents to clipboard |
+| Copy as Prompt | Wraps the Markdown in a fenced ` ```markdown ` block before copying |
+| Download .MD | Creates a `Blob` and triggers a browser download as `<title>.md` |
+
+**UI layout:** The tab uses a two-column split-pane at `lg` breakpoints — the left pane is an editable `<textarea>`, the right pane renders the Markdown live using [`markdown-to-jsx`](https://github.com/probablyup/markdown-to-jsx) inside a `prose` container from `@tailwindcss/typography`.
+
+## Key dependencies
+
+| Package | Version | Role |
+|---|---|---|
+| `plasmo` | 0.90.3 | Extension framework — build, hot reload, manifest generation |
+| `@mozilla/readability` | ^0.6.0 | Main content extraction from the DOM |
+| `turndown` | ^7.2.4 | HTML to Markdown conversion |
+| `turndown-plugin-gfm` | ^1.0.2 | GFM tables and strikethrough support for Turndown |
+| `markdown-to-jsx` | ^9.7.15 | Live Markdown rendering in the tab page |
+| `react` | 18.2.0 | UI for the tab page |

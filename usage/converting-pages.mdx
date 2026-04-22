@@ -1,0 +1,128 @@
+---
+title: "How .MD This Page converts a webpage to Markdown"
+description: "Trigger conversion with a right-click or Alt+M, and the extension extracts, cleans, and converts the page content into structured Markdown locally."
+---
+
+When you invoke .MD This Page, a multi-stage pipeline runs entirely inside your browser: the page is cloned, noise is stripped, the main content is isolated, and the result is converted to clean Markdown using Turndown with GFM support. The entire process happens locally — no content leaves your machine.
+
+## How to trigger conversion
+
+There are two ways to start a conversion:
+
+- **Right-click context menu** — Right-click anywhere on a page and select **.MD this page**.
+- **Keyboard shortcut** — Press `Alt+M` on any open tab.
+
+Both routes send a `convert-to-markdown` message from `background.ts` to the content script running in the active tab.
+
+## The conversion pipeline
+
+<Steps>
+  <Step title="Clone the document">
+    `content.ts` calls `document.cloneNode(true)` to create a deep copy of the DOM. This ensures the original page is never mutated during processing.
+  </Step>
+
+  <Step title="Remove noise elements">
+    Before any extraction runs, a set of CSS selectors is queried on the clone and each matching element is removed:
+
+    ```text
+    .infobox, .mw-editsection, .navbox, .metadata,
+    .reflist, .reference, .mw-empty-elt
+    ```
+
+    These selectors target Wikipedia-style sidebar tables, edit links, reference lists, and other structural clutter common on content-heavy pages.
+  </Step>
+
+  <Step title="Run Mozilla Readability">
+    If `isProbablyReaderable()` returns `true`, a `Readability` instance parses the cleaned clone and extracts the article content, title, byline (author), and published time. If Readability throws or the page is not considered readable, this step is skipped entirely.
+  </Step>
+
+  <Step title="Select the HTML to convert">
+    The extension picks the best available content source:
+
+    1. Readability article content (preferred)
+    2. `<main>` element
+    3. `[role="main"]`
+    4. `#main-content`
+    5. `#main`
+    6. `#content`
+    7. `.content`
+    8. `document.body` (last resort)
+  </Step>
+
+  <Step title="Configure and run Turndown">
+    A `TurndownService` instance converts the selected HTML to Markdown with these settings:
+
+    ```javascript
+    new TurndownService({
+      headingStyle: "atx",      // # H1, ## H2, etc.
+      hr: "---",
+      bulletListMarker: "-",
+      codeBlockStyle: "fenced"  // ``` code blocks
+    })
+    ```
+
+    The GFM plugin is applied with `turndownService.use(gfm)`, enabling GitHub-Flavored Markdown features such as tables and strikethrough.
+
+    The following HTML elements are stripped entirely rather than converted:
+
+    ```text
+    script, style, noscript, header, footer, nav,
+    aside, svg, iframe, canvas, form, button, dialog
+    ```
+
+    Images with `src` attributes that begin with `data:image` are also silently dropped by the `ignoreBase64Images` rule.
+  </Step>
+
+  <Step title="Post-process the Markdown">
+    Two cleanup passes run on the raw Markdown string:
+
+    1. Lines containing only a solitary dash or middle dot (with optional surrounding whitespace) are removed — these are typically artifact list markers from stripped elements.
+    2. Three or more consecutive newlines are collapsed to exactly two, and leading/trailing whitespace is trimmed.
+  </Step>
+
+  <Step title="Store data and open the preview tab">
+    The extracted data is written to `chrome.storage.local` as a `pageData` object:
+
+    ```javascript
+    {
+      markdown: string,  // processed Markdown
+      title:    string,  // article title or document.title
+      author:   string,  // article byline if Readability succeeded
+      date:     string,  // article publishedTime if available
+      url:      string   // window.location.href
+    }
+    ```
+
+    A message is then sent to `background.ts` which opens `tabs/markdown.html` in a new browser tab.
+  </Step>
+</Steps>
+
+<AccordionGroup>
+  <Accordion title="What happens when Readability fails?">
+    Readability can fail or decline to parse a page for several reasons: the page may not have enough text content, it may be a single-page app that has not finished rendering, or the DOM structure may be unusual. When this happens, `content.ts` falls back to a CSS selector waterfall:
+
+    ```javascript
+    document.querySelector("main") ||
+    document.querySelector('[role="main"]') ||
+    document.querySelector("#main-content") ||
+    document.querySelector("#main") ||
+    document.querySelector("#content") ||
+    document.querySelector(".content") ||
+    document.body
+    ```
+
+    The first element that exists is used as the root for Turndown conversion. In the worst case, the entire `<body>` is converted — which produces verbose output but still strips all `script`, `style`, `header`, `footer`, `nav`, `aside`, and other excluded tags.
+  </Accordion>
+</AccordionGroup>
+
+## Pages that work well vs. pages that may not
+
+<Note>
+  The extension works best on standard article-style webpages. Some page types are inherently incompatible or produce lower-quality output:
+
+  - **Extension pages** (`chrome://`, `about:`, extension tabs) — the content script cannot be injected, so conversion is silently skipped.
+  - **PDF files** — browsers render PDFs natively; the HTML DOM is not available for extraction.
+  - **Heavily JS-rendered SPAs** — if the page content is injected into the DOM after the initial load and has not yet settled when `Alt+M` is pressed, Readability may see an empty or minimal DOM. Waiting for the page to fully load before triggering conversion improves results.
+  - **Login-gated pages** — content behind authentication is accessible, but only the content visible in the current session is extracted.
+  - **Wikipedia articles** — work especially well; the cleanup selectors (`.infobox`, `.navbox`, `.reflist`, etc.) are specifically designed for MediaWiki page structure.
+</Note>

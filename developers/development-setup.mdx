@@ -1,0 +1,126 @@
+---
+title: "Set up a local development environment for .MD This Page"
+description: "Clone the repository, install dependencies, and run the Plasmo dev server to load .MD This Page as an unpacked extension in Chrome or Firefox."
+---
+
+.MD This Page is built with [Plasmo](https://docs.plasmo.com/), a framework that handles the browser extension build pipeline, hot reloading, and manifest generation. Once the dev server is running, Plasmo writes a live-updating build into `build/chrome-mv3-dev` that you load directly into Chrome as an unpacked extension — no packaging step required during development.
+
+<Note>
+  Plasmo abstracts away most of the manual extension setup. It reads manifest options from `package.json` under the `"manifest"` key, so you rarely need to touch a raw `manifest.json` file.
+</Note>
+
+## Prerequisites
+
+Before you begin, make sure you have the following installed:
+
+- **Node.js** — any active LTS release
+- **pnpm** — recommended (the project's scripts use `pnpm` by default, but `npm` or `yarn` also work)
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/Ademking/MD-This-Page.git
+    cd MD-This-Page
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    <CodeGroup>
+
+    ```bash pnpm
+    pnpm install
+    ```
+
+    ```bash npm
+    npm install
+    ```
+
+    ```bash yarn
+    yarn install
+    ```
+
+    </CodeGroup>
+
+    This installs the full dependency tree, including Plasmo, React 18.2.0, TypeScript 5.3.3, Tailwind CSS 3, and the content-processing libraries (`@mozilla/readability`, `turndown`, `markdown-to-jsx`).
+  </Step>
+
+  <Step title="Start the dev server">
+    <CodeGroup>
+
+    ```bash pnpm
+    pnpm dev
+    ```
+
+    ```bash npm
+    npm run dev
+    ```
+
+    ```bash yarn
+    yarn dev
+    ```
+
+    </CodeGroup>
+
+    Plasmo compiles the extension and writes the output to `build/chrome-mv3-dev`. The server watches for file changes and rebuilds automatically.
+
+    If you need more detail in the build output, use the verbose flag instead:
+
+    ```bash
+    pnpm dev:verbose
+    ```
+  </Step>
+
+  <Step title="Load the extension in your browser">
+    <Tabs>
+      <Tab title="Chrome">
+        1. Go to `chrome://extensions/` in your browser.
+        2. Enable **Developer mode** using the toggle in the top-right corner.
+        3. Click **Load unpacked**.
+        4. Select the `build/chrome-mv3-dev` directory inside the project.
+
+        Chrome will load the extension immediately. Any time Plasmo rebuilds, refresh the extensions page to pick up changes.
+      </Tab>
+      <Tab title="Firefox">
+        Run the Firefox-targeted dev server instead:
+
+        ```bash
+        pnpm dev:firefox
+        ```
+
+        This runs `plasmo dev --target=firefox-mv3` and outputs to `build/firefox-mv3-dev`.
+
+        1. Go to `about:debugging#/runtime/this-firefox`.
+        2. Click **Load Temporary Add-on**.
+        3. Select any file inside `build/firefox-mv3-dev` (for example, `manifest.json`).
+
+        <Note>
+          Temporary add-ons in Firefox are removed when the browser closes. Re-load the extension after each restart.
+        </Note>
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Tech stack at a glance
+
+| Layer | Library / Tool | Version |
+|---|---|---|
+| Extension framework | Plasmo | 0.90.3 |
+| UI | React | 18.2.0 |
+| Language | TypeScript | 5.3.3 |
+| Styling | Tailwind CSS | 3 |
+| Content extraction | @mozilla/readability | ^0.6.0 |
+| HTML → Markdown | Turndown + turndown-plugin-gfm | ^7.2.4 / ^1.0.2 |
+| Markdown preview | markdown-to-jsx | ^9.7.15 |
+
+## Code formatting
+
+The project uses [Prettier](https://prettier.io/) with the `@ianvs/prettier-plugin-sort-imports` plugin. Run the formatter before committing:
+
+```bash
+pnpm prettier --write .
+```
+
+Prettier handles both TypeScript and TSX files. Import order is automatically sorted by the plugin, so you do not need to manage it manually.

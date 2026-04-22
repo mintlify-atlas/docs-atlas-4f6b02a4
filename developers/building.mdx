@@ -1,0 +1,134 @@
+---
+title: "Build .MD This Page for production extension stores"
+description: "Run targeted Plasmo build commands to produce ZIP packages for the Chrome Web Store and Firefox Add-ons, with source maps included for Firefox AMO review."
+---
+
+Production builds go through Plasmo's build pipeline, which applies minification, generates the final `manifest.json`, and optionally creates a ZIP archive ready for store submission. The project separates Chrome and Firefox builds because Firefox requires Gecko-specific manifest fields and source maps for AMO review, while the Chrome build targets Manifest V3 without source maps by default.
+
+<Note>
+  Firefox Add-ons Observatory (AMO) requires source maps or a source code upload when your code is minified. The `build:firefox` command includes `--source-maps` for this reason.
+</Note>
+
+## Build commands
+
+<CodeGroup>
+
+```bash Standard build
+pnpm build
+```
+
+```bash Chrome (MV3 + ZIP)
+pnpm build:chrome
+```
+
+```bash Firefox (MV3 + ZIP + source maps)
+pnpm build:firefox
+```
+
+```bash With source maps only
+pnpm build:source
+```
+
+```bash Both targets sequentially
+pnpm build:all
+```
+
+```bash Package (plasmo package)
+pnpm package
+```
+
+</CodeGroup>
+
+## Browser targets
+
+<Tabs>
+  <Tab title="Chrome">
+    ```bash
+    plasmo build --target=chrome-mv3 --zip
+    ```
+
+    **Output directory:** `build/chrome-mv3-prod`
+
+    The Chrome build targets Manifest V3 and produces a `.zip` file alongside the unpacked directory. Upload the ZIP directly to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/).
+
+    **Permissions declared in `package.json`:**
+
+    | Permission | Purpose |
+    |---|---|
+    | `contextMenus` | Register the right-click ".MD this page" menu item |
+    | `storage` | Save converted page data via `chrome.storage.local` |
+
+    **Host permissions:** `https://*/*` — required so the content script can run on all HTTPS pages.
+
+    **Keyboard command:** `convert-to-markdown` with suggested key `Alt+M`.
+  </Tab>
+  <Tab title="Firefox">
+    ```bash
+    plasmo build --target=firefox-mv3 --zip --source-maps
+    ```
+
+    **Output directory:** `build/firefox-mv3-prod`
+
+    The Firefox build includes `--source-maps` so AMO reviewers can verify the minified output against the original TypeScript source. The ZIP is ready to upload to [addons.mozilla.org](https://addons.mozilla.org/).
+
+    **Firefox-specific manifest settings** (from `package.json`):
+
+    ```json package.json
+    "browser_specific_settings": {
+      "gecko": {
+        "id": "ademking@md-this-page",
+        "data_collection_permissions": {
+          "required": ["none"]
+        }
+      }
+    }
+    ```
+
+    The `id` field (`ademking@md-this-page`) is required by Firefox to uniquely identify the extension across updates. The `data_collection_permissions` declaration explicitly states that the extension collects no user data, which Firefox AMO requires.
+  </Tab>
+</Tabs>
+
+## Building both targets at once
+
+`pnpm build:all` runs `build:chrome` and `build:firefox` sequentially in a single command:
+
+```bash
+pnpm build:all
+# equivalent to:
+pnpm run build:chrome && pnpm run build:firefox
+```
+
+Use this before a release to produce both store-ready packages in one step.
+
+## Output directory structure
+
+After running `pnpm build:all`, the `build/` directory contains:
+
+```text
+build/
+├── chrome-mv3-prod/        # Unpacked Chrome extension
+│   ├── manifest.json
+│   ├── background.js
+│   ├── content.js
+│   └── tabs/
+│       └── markdown.html
+└── firefox-mv3-prod/       # Unpacked Firefox extension
+    ├── manifest.json
+    ├── background.js
+    ├── content.js
+    ├── tabs/
+    │   └── markdown.html
+    └── *.map               # Source maps (Firefox only)
+```
+
+## Manifest configuration summary
+
+All manifest options are declared inside `package.json` under the `"manifest"` key and merged into the final `manifest.json` by Plasmo at build time.
+
+| Field | Value |
+|---|---|
+| Permissions | `contextMenus`, `storage` |
+| Host permissions | `https://*/*` |
+| Keyboard command | `convert-to-markdown` → `Alt+M` |
+| Firefox extension ID | `ademking@md-this-page` |
+| Firefox data collection | `none` |

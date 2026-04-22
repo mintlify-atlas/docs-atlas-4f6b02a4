@@ -1,0 +1,110 @@
+---
+title: "Customize Markdown output with the preview tab toggles"
+description: "Five toggles in the preview tab let you add or remove images, links, metadata, a page structure map, and the source URL before exporting."
+---
+
+After conversion, the preview tab gives you live control over what ends up in your Markdown. All five toggles are applied in real time — every change re-renders both the raw Markdown panel and the live preview panel immediately, with no need to re-convert the page.
+
+## The five output toggles
+
+All toggles are set in the `toggles` state object in `tabs/markdown.tsx` and default to their most useful values for LLM workflows.
+
+### Images
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| **Images** — `removeImages` | `true` (removed) | Strips `![alt](url)` Markdown image syntax and any remaining `<img>` tags that Turndown did not convert. |
+
+When enabled, this regex runs over the current Markdown:
+
+```text
+!\[([^\]]*)\]\([^)]+\)   — removes Markdown images
+<img[^>]*>               — removes residual HTML img tags
+```
+
+### Links
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| **Links** — `removeLinks` | `true` (removed) | Strips `[text](url)` syntax and `<a>` tags, preserving the visible link text. |
+
+Link text is kept so the prose remains readable:
+
+```text
+[text](url)   →  text
+<a href="...">text</a>  →  text
+```
+
+### Page Info (metadata)
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| **Page Info** — `showMetadata` | `true` (shown) | Prepends a metadata block with `**Title:**`, `**Author:**`, and `**Date:**` fields, separated from the body by a horizontal rule. |
+
+Fields are only included when the value exists. `date` is formatted with `toLocaleDateString()`. The metadata block looks like:
+
+```markdown
+**Title:** How Browsers Work
+
+**Author:** Jane Smith
+
+**Date:** 1/1/2025
+
+---
+```
+
+### Page Map
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| **Map** — `showPageMap` | `true` (shown) | Generates an ASCII tree of all headings found in the Markdown body and inserts it as a fenced `text` block before the content. |
+
+The `generatePageMap()` function in `tabs/markdown.tsx` scans the Markdown for ATX headings (`#` through `######`), builds a hierarchical tree, and renders it with box-drawing characters:
+
+```text
+# Page Structure Map
+
+My Article
+├── Introduction
+├── Background
+│   ├── History
+│   └── Context
+└── Conclusion
+```
+
+If the page has no headings, the map section is omitted entirely.
+
+### Source URL
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| **Source** — `showSourceUrl` | `true` (shown) | Prepends a `**Source:** [url](url)` line to the metadata block, linking back to the original page. |
+
+## Header stats
+
+The preview tab header always shows two counters:
+
+- **Token estimate** — displayed as `~N tokens`, calculated as `Math.ceil(markdown.length / 4)`. This approximates the GPT-style tokenization heuristic of roughly four characters per token.
+- **Character count** — the exact length of the current Markdown string, displayed as `N chars`.
+
+<Note>
+  The token estimate is a rough approximation based on character count divided by four. Actual token counts vary by model and tokenizer — GPT-4, Claude, and Gemini all use different tokenizers. Use the estimate as a ballpark figure for context-window planning, not as a precise value.
+</Note>
+
+## The two editor panels
+
+The preview tab is split into two side-by-side panels on large screens:
+
+- **Left panel (Markdown)** — an editable `<textarea>` containing the raw Markdown. You can type, paste, or clear this content freely. Changes made here immediately update the live preview on the right. Two utility buttons sit in the panel header:
+  - **Paste** — reads the clipboard and prepends its text to the current Markdown.
+  - **Clear** — empties the textarea entirely.
+
+- **Right panel (Live Preview)** — renders the Markdown using `markdown-to-jsx`, styled with Tailwind prose classes. It updates on every keystroke in the left panel.
+
+<Tip>
+  Turning off images and links before copying produces leaner output that fits more content into an LLM's context window. A typical article page can shrink by 20–40% with both toggles enabled.
+</Tip>
+
+## Auto-copy on first load
+
+When the preview tab first loads and the Markdown is ready, it is automatically copied to the clipboard. A status label reading **Auto-copied!** appears in the header for two seconds. This means you can trigger conversion, switch to your LLM of choice, and paste immediately — without clicking any button.

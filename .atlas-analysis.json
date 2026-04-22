@@ -1,0 +1,61 @@
+{
+  "projectType": "general",
+  "projectName": ".MD This Page",
+  "projectDescription": "A browser extension for Chrome and Firefox that converts any webpage into clean, LLM-ready Markdown with a single click.",
+  "theme": "almond",
+  "primaryColor": "#e47443",
+  "lightColor": "#e4e4e4",
+  "darkColor": "#da4d41",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Using the Extension",
+        "pages": [
+          "usage/converting-pages",
+          "usage/output-options",
+          "usage/export"
+        ]
+      },
+      {
+        "group": "For Developers",
+        "pages": [
+          "developers/development-setup",
+          "developers/building",
+          "developers/architecture"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "One-click conversion via right-click context menu or Alt+M keyboard shortcut",
+    "Smart content extraction powered by Mozilla Readability",
+    "Dedicated preview tab with side-by-side Markdown and rendered preview",
+    "Toggle images, links, metadata, source URL, and page map",
+    "Export as .md file, copy to clipboard, or copy as LLM prompt",
+    "GitHub Flavored Markdown (GFM) support via turndown-plugin-gfm",
+    "Token count estimate for LLM context window awareness",
+    "Available on Chrome Web Store and Firefox Add-ons"
+  ],
+  "publicApiSurface": [
+    "Context menu: right-click → .MD this page",
+    "Keyboard shortcut: Alt+M",
+    "Chrome message: convert-to-markdown",
+    "Chrome message: open-markdown-tab",
+    "Toggle: removeImages",
+    "Toggle: removeLinks",
+    "Toggle: showMetadata",
+    "Toggle: showSourceUrl",
+    "Toggle: showPageMap",
+    "Export: Copy Markdown",
+    "Export: Copy as Prompt",
+    "Export: Download .MD"
+  ]
+}

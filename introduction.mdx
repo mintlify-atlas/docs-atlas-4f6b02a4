@@ -1,0 +1,66 @@
+---
+title: ".MD This Page: one-click webpage to Markdown converter"
+description: "A browser extension that converts any webpage into clean, LLM-ready Markdown in one click — available for Chrome and Firefox with no account needed."
+---
+
+.MD This Page is a browser extension for Chrome and Firefox that strips away ads, navigation bars, and layout noise from any webpage, leaving you with clean, structured Markdown you can read, copy, or feed directly into an LLM. It requires no account, no server, and no configuration — just install it, visit a page, and trigger the conversion.
+
+## Why Markdown matters for LLMs
+
+Raw HTML is a poor input format for language models. A typical webpage contains scripts, style sheets, navigation menus, cookie banners, and deeply nested DOM structures that consume context window space without contributing any meaning. Markdown eliminates that overhead.
+
+<CardGroup cols={2}>
+  <Card title="Less noise, more signal" icon="filter">
+    Ads, UI chrome, and boilerplate are removed so your LLM sees only the article or documentation content.
+  </Card>
+  <Card title="Token efficiency" icon="bolt">
+    Markdown is far more compact than HTML, letting you fit significantly more useful content into a fixed context window.
+  </Card>
+  <Card title="Better structure" icon="list-tree">
+    Headings, lists, and code blocks are preserved in a format LLMs naturally interpret well, improving summarization and extraction quality.
+  </Card>
+  <Card title="Reliable parsing" icon="check-circle">
+    Clean hierarchical Markdown avoids the inconsistent or deeply nested DOM structures that confuse extraction pipelines.
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="One-click conversion" icon="computer-mouse" href="/quickstart">
+    Right-click any page and choose **.MD this page**, or press **Alt+M**. The conversion runs instantly in your browser with no round-trip to a server.
+  </Card>
+  <Card title="Smart content extraction" icon="wand-magic-sparkles" href="/quickstart">
+    Mozilla's Readability library isolates the main article content and discards navigation, sidebars, and advertisements before conversion begins.
+  </Card>
+  <Card title="Dedicated preview tab" icon="eye" href="/usage/output-options">
+    The converted Markdown opens in a clean preview tab showing both the raw Markdown source and a rendered preview side by side, along with a token count estimate.
+  </Card>
+  <Card title="Customizable output" icon="sliders" href="/usage/output-options">
+    Toggle images, links, metadata (title, author, date), the source URL, and an auto-generated page map to tailor the output to your workflow.
+  </Card>
+  <Card title="Multiple export options" icon="file-export" href="/usage/export">
+    Copy to clipboard, copy as a ready-to-paste LLM prompt, or download the result as a `.md` file.
+  </Card>
+  <Card title="Auto-copy on load" icon="clipboard-check" href="/usage/export">
+    The Markdown is automatically copied to your clipboard the moment the preview tab opens, so you can paste straight into your LLM without any extra clicks.
+  </Card>
+</CardGroup>
+
+## How the conversion works
+
+When you trigger .MD This Page, the content script (`content.ts`) runs two libraries in sequence inside your browser tab:
+
+1. **Readability** — Mozilla's open-source library (the same one used by Firefox Reader View) clones the page DOM, removes known noise elements such as infoboxes, edit sections, and reference lists, then extracts the main article node. If Readability determines a page is not a good candidate for extraction, the extension falls back to the `<main>` element or `<body>`.
+
+2. **Turndown** — Converts the extracted HTML into Markdown. The GFM (GitHub Flavored Markdown) plugin is applied so that tables and strikethrough are preserved. Base64-encoded images, scripts, styles, navigation, and form elements are stripped before conversion.
+
+The resulting Markdown — along with the page title, author, publication date, and source URL — is saved to extension local storage. The content script then sends a message to the background service worker (`background.ts`), which opens a new tab pointing to the extension's built-in preview page.
+
+<Note>
+  .MD This Page works on standard web content. It cannot convert browser internal pages (such as `chrome://` or `about:` URLs), local PDF files, or pages that block content script injection. If you trigger it on an unsupported page, nothing will happen.
+</Note>
+
+## Browser support
+
+.MD This Page is available for **Chrome** (and other Chromium-based browsers such as Edge and Brave) and **Firefox**. See the [installation guide](/installation) to get set up.

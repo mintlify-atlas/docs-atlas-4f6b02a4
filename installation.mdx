@@ -1,0 +1,83 @@
+---
+title: "Install .MD This Page on Chrome, Firefox, or manually"
+description: "Add .MD This Page to your browser from the Chrome Web Store or Firefox Add-ons, or install any release manually from GitHub. No account required."
+---
+
+.MD This Page is distributed through the official browser extension stores for Chrome and Firefox, and as a packaged release on GitHub for manual or enterprise installs. Choose the method that matches your browser and setup.
+
+<Tabs>
+  <Tab title="Chrome">
+    Install from the Chrome Web Store to get automatic updates whenever a new version ships.
+
+    <Steps>
+      <Step title="Open the Chrome Web Store listing">
+        Go to the [.MD This Page listing on the Chrome Web Store](https://chromewebstore.google.com/detail/md-this-page/banfcmclfmmlbkhionmemhibbjedhikm).
+      </Step>
+      <Step title="Click Add to Chrome">
+        Click the **Add to Chrome** button in the top-right corner of the listing page.
+      </Step>
+      <Step title="Confirm the permissions prompt">
+        A dialog will appear listing the permissions the extension needs. Click **Add extension** to confirm.
+      </Step>
+      <Step title="Verify the installation">
+        The .MD This Page icon will appear in your Chrome toolbar. You can pin it from the extensions menu (the puzzle-piece icon) for quick access.
+      </Step>
+    </Steps>
+
+    <Tip>
+      .MD This Page also works in other Chromium-based browsers such as Microsoft Edge and Brave. Use each browser's respective extension store or load the Chrome CRX manually.
+    </Tip>
+  </Tab>
+  <Tab title="Firefox">
+    Install from Firefox Add-ons (AMO) to get automatic updates and a Mozilla-reviewed build.
+
+    <Steps>
+      <Step title="Open the Firefox Add-ons listing">
+        Go to the [.MD This Page listing on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/md-this-page/).
+      </Step>
+      <Step title="Click Add to Firefox">
+        Click the **Add to Firefox** button on the listing page.
+      </Step>
+      <Step title="Confirm the permissions prompt">
+        Firefox will ask you to confirm the permissions the extension requires. Click **Add** to proceed.
+      </Step>
+      <Step title="Verify the installation">
+        The extension will be active immediately. Right-click any webpage to confirm that **.MD this page** appears in the context menu.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Manual installation from GitHub
+
+If you prefer to install a specific version, or if your environment doesn't have access to the extension stores, you can install directly from a GitHub release.
+
+<Steps>
+  <Step title="Download the release package">
+    Go to the [.MD This Page releases page](https://github.com/Ademking/MD-This-Page/releases) and download the `.zip` file for the version and browser target you need (`chrome-mv3` or `firefox-mv3`).
+  </Step>
+  <Step title="Unzip the package">
+    Extract the downloaded archive to a permanent folder on your machine. Do not move or delete this folder after loading the extension — the browser loads it directly from disk.
+  </Step>
+  <Step title="Load the unpacked extension">
+    **Chrome:** Go to `chrome://extensions/`, enable **Developer mode** in the top-right corner, click **Load unpacked**, and select the extracted folder.
+
+    **Firefox:** Go to `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select any file inside the extracted folder (such as `manifest.json`). Note that temporary add-ons in Firefox are removed when the browser restarts.
+  </Step>
+</Steps>
+
+<Note>
+  Manually installed extensions do not receive automatic updates. Check the [releases page](https://github.com/Ademking/MD-This-Page/releases) periodically and repeat the installation steps to update.
+</Note>
+
+## Required permissions
+
+During installation you will be asked to grant the following permissions:
+
+| Permission | Purpose |
+|---|---|
+| `contextMenus` | Adds the **.MD this page** item to the right-click context menu. |
+| `storage` | Saves the converted Markdown and page metadata to extension local storage so the preview tab can read it. |
+| `host_permissions` (`https://*/*`) | Allows the content script to run on any HTTPS page you choose to convert. |
+
+The extension does not collect, transmit, or store any data outside your local browser.
